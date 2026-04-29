@@ -1,10 +1,10 @@
 # Painel de Controle de Produtos
 
-Sistema de verificação de consistência entre a **planilha mãe** e os 4 sistemas de gestão da empresa: **Paddock**, **Bling**, **Mercado Livre** e **Vtex**.
+Sistema de verificação de consistência entre a planilha mãe e os 4 sistemas de gestão da empresa: Paddock, Bling, Mercado Livre e Vtex.
 
 ---
 
-## 📋 Funcionalidades
+# Funcionalidades
 
 | Funcionalidade | Descrição |
 |---|---|
@@ -18,9 +18,9 @@ Sistema de verificação de consistência entre a **planilha mãe** e os 4 siste
 
 ---
 
-## 🚀 Como usar
+# Como usar
 
-### Opção 1 — Abrir direto no navegador (sem instalação)
+# Opção 1 — Abrir direto no navegador (sem instalação)
 
 1. Faça o download ou clone este repositório
 2. Abra o arquivo `index.html` no seu navegador (Chrome, Edge ou Firefox)
@@ -32,7 +32,7 @@ cd painel-produtos
 # Abra o index.html no navegador
 ```
 
-### Opção 2 — Servidor local simples (opcional)
+# Opção 2 — Servidor local simples (opcional)
 
 ```bash
 # Python 3
@@ -46,7 +46,7 @@ npx serve .
 
 ---
 
-## 🗂️ Estrutura do Projeto
+# Estrutura do Projeto
 
 ```
 painel-produtos/
@@ -62,17 +62,17 @@ painel-produtos/
 
 ---
 
-## 📄 Formato das Planilhas
+# Formato das Planilhas
 
-### Planilha Mãe (obrigatório)
+# Planilha Mãe (obrigatório)
 
 O sistema detecta automaticamente as colunas. A única coluna **obrigatória** é a do Código do Fabricante.
 
 | Coluna | Obrigatório | Nomes aceitos no cabeçalho |
 |---|---|---|
-| Código do Fabricante | ✅ Sim | `Código do Fabricante`, `Cod Fabricante`, `Ref Fabricante`, `Ref.Fab`, `Cod.Fab`, `SKU Fabricante` |
-| Nome / Descrição | ⚪ Opcional | `Nome`, `Descrição`, `Descricao`, `Produto`, `Name` |
-| Estoque | ⚪ Opcional | `Estoque`, `Qty`, `Quantidade`, `Stock`, `Saldo`, `Qtd` |
+| Código do Fabricante | Sim | `Código do Fabricante`, `Cod Fabricante`, `Ref Fabricante`, `Ref.Fab`, `Cod.Fab`, `SKU Fabricante` |
+| Nome / Descrição |  Opcional | `Nome`, `Descrição`, `Descricao`, `Produto`, `Name` |
+| Estoque |  Opcional | `Estoque`, `Qty`, `Quantidade`, `Stock`, `Saldo`, `Qtd` |
 
 **Exemplo de planilha mãe:**
 
@@ -82,7 +82,7 @@ O sistema detecta automaticamente as colunas. A única coluna **obrigatória** �
 | FAB-002 | Porca M8 | 200 |
 | FAB-003 | Arruela 8mm | 80 |
 
-### Exportações dos Sistemas
+# Exportações dos Sistemas
 
 Os arquivos exportados de cada sistema devem seguir o mesmo padrão de colunas. O sistema aceita:
 
@@ -92,7 +92,7 @@ Os arquivos exportados de cada sistema devem seguir o mesmo padrão de colunas. 
 
 ---
 
-## 🔄 Fluxo de uso
+# Fluxo de uso
 
 ```
 1. Abrir index.html no navegador
@@ -116,13 +116,13 @@ Os arquivos exportados de cada sistema devem seguir o mesmo padrão de colunas. 
 
 ---
 
-## 🔌 Integração com APIs
+# Integração com APIs
 
 O painel possui uma aba de configuração para inserir credenciais e conectar diretamente com as APIs de cada sistema, eliminando a necessidade de exportações manuais.
 
 Consulte a documentação completa em [`docs/integracao-api.md`](docs/integracao-api.md).
 
-### Credenciais necessárias por sistema
+# Credenciais necessárias por sistema
 
 | Sistema | Credenciais |
 |---|---|
@@ -131,11 +131,11 @@ Consulte a documentação completa em [`docs/integracao-api.md`](docs/integracao
 | **Mercado Livre** | App ID + Access Token |
 | **Vtex** | Account Name + App Key + App Token |
 
-> ⚠️ As credenciais são salvas **apenas no navegador** (localStorage da máquina local). Nunca são enviadas para nenhum servidor externo.
+ As credenciais são salvas **apenas no navegador** (localStorage da máquina local). Nunca são enviadas para nenhum servidor externo.
 
 ---
 
-## 🖥️ Compatibilidade
+# Compatibilidade
 
 | Navegador | Suporte |
 |---|---|
@@ -151,7 +151,7 @@ Consulte a documentação completa em [`docs/integracao-api.md`](docs/integracao
 
 ---
 
-## 📦 Dependências
+# Dependências
 
 O sistema usa apenas uma dependência externa, carregada via CDN:
 
@@ -173,7 +173,7 @@ Baixe em: https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js
 
 ---
 
-## 🛠️ Desenvolvimento e personalização
+# Desenvolvimento e personalização
 
 O sistema é um **único arquivo HTML** autocontido. Para modificar:
 
@@ -184,22 +184,16 @@ O sistema é um **único arquivo HTML** autocontido. Para modificar:
 
 ---
 
-## 📝 CHANGELOG
+# CHANGELOG
 
 Veja o arquivo [`CHANGELOG.md`](CHANGELOG.md) para o histórico de versões.
 
 ---
 
-## 🤝 Contribuindo
+# Contribuindo
 
 1. Faça um fork do projeto
 2. Crie uma branch para sua feature: `git checkout -b feature/nova-funcionalidade`
 3. Commit suas mudanças: `git commit -m 'feat: adiciona nova funcionalidade'`
 4. Push para a branch: `git push origin feature/nova-funcionalidade`
 5. Abra um Pull Request
-
----
-
-## 📄 Licença
-
-Este projeto é de uso interno. Todos os direitos reservados.

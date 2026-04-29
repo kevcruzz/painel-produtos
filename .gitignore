@@ -1,0 +1,23 @@
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Arquivos temporários
+*.tmp
+*.bak
+
+# Dados sensíveis (nunca commitar planilhas reais)
+*.xlsx
+*.xls
+*.csv
+
+# Exceção: planilhas de exemplo podem ser incluídas manualmente
+!docs/exemplos/*.xlsx
+!docs/exemplos/*.csv

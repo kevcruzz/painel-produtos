@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel de Controle de Produtos</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f4f4f0;
+      --bg-tertiary: #ebebeb;
+      --text-primary: #1a1a1a;
+      --text-secondary: #666;
+      --text-muted: #999;
+      --border: rgba(0,0,0,0.12);
+      --border-strong: rgba(0,0,0,0.25);
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --blue: #378ADD;
+      --blue-dark: #185FA5;
+      --green: #3B6D11;
+      --green-light: #EAF3DE;
+      --green-border: #97C459;
+      --red: #A32D2D;
+      --red-light: #FCEBEB;
+      --red-border: #F09595;
+      --amber: #854F0B;
+      --amber-light: #FAEEDA;
+      --amber-border: #EF9F27;
+      --paddock-bg: #EAF3DE; --paddock-text: #3B6D11; --paddock-border: #97C459;
+      --bling-bg: #FAEEDA;   --bling-text: #854F0B;   --bling-border: #EF9F27;
+      --ml-bg: #FAECE7;      --ml-text: #993C1D;      --ml-border: #F0997B;
+      --vtex-bg: #E6F1FB;    --vtex-text: #185FA5;    --vtex-border: #85B7EB;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1e1e1e;
+        --bg-secondary: #2a2a2a;
+        --bg-tertiary: #333;
+        --text-primary: #f0f0f0;
+        --text-secondary: #aaa;
+        --text-muted: #777;
+        --border: rgba(255,255,255,0.1);
+        --border-strong: rgba(255,255,255,0.2);
+        --paddock-bg: #1a2e10; --paddock-text: #97C459;
+        --bling-bg: #2e2210;   --bling-text: #EF9F27;
+        --ml-bg: #2e1a10;      --ml-text: #F0997B;
+        --vtex-bg: #10213e;    --vtex-text: #85B7EB;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: var(--bg-primary);
+      border-bottom: 0.5px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-left h1 { font-size: 17px; font-weight: 600; }
+    .header-left p { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge {
+      font-size: 11px; padding: 3px 10px; border-radius: 20px;
+      font-weight: 500; border: 0.5px solid;
+    }
+    .badge.paddock { background: var(--paddock-bg); color: var(--paddock-text); border-color: var(--paddock-border); }
+    .badge.bling   { background: var(--bling-bg);   color: var(--bling-text);   border-color: var(--bling-border); }
+    .badge.ml      { background: var(--ml-bg);      color: var(--ml-text);      border-color: var(--ml-border); }
+    .badge.vtex    { background: var(--vtex-bg);    color: var(--vtex-text);    border-color: var(--vtex-border); }
+
+    /* ── Layout ── */
+    .container { max-width: 1280px; margin: 0 auto; padding: 24px 20px; }
+
+    /* ── Summary cards ── */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .summary-card {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+    .summary-card .num { font-size: 28px; font-weight: 600; margin-bottom: 2px; }
+    .summary-card .lbl { font-size: 11px; color: var(--text-secondary); line-height: 1.3; }
+    .summary-card.c-ok   .num { color: var(--green); }
+    .summary-card.c-miss .num { color: var(--red); }
+    .summary-card.c-dup  .num { color: var(--blue-dark); }
+    .summary-card.c-diff .num { color: var(--amber); }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex; gap: 2px;
+      border-bottom: 0.5px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .tab {
+      font-size: 13px; padding: 8px 16px; cursor: pointer;
+      border: none; background: none; color: var(--text-secondary);
+      border-bottom: 2px solid transparent; margin-bottom: -0.5px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      transition: color 0.15s;
+    }
+    .tab.active  { color: var(--text-primary); font-weight: 500; border-bottom-color: var(--blue); }
+    .tab:hover:not(.active) { color: var(--text-primary); background: var(--bg-secondary); }
+
+    /* ── Panel / section ── */
+    .panel {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 14px;
+    }
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
+    }
+    .panel-header h2 { font-size: 14px; font-weight: 600; }
+
+    /* ── Buttons ── */
+    .btn {
+      font-size: 12px; padding: 6px 14px;
+      border-radius: var(--radius-sm);
+      border: 0.5px solid var(--border-strong);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      cursor: pointer;
+      height: 32px;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg-secondary); }
+    .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn.primary:hover { background: var(--blue-dark); }
+    .btn.success { background: var(--green); color: #fff; border-color: var(--green); }
+    .btn.success:hover { background: #27500A; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ── Form controls ── */
+    input[type="text"], input[type="password"], input[type="email"], select {
+      font-size: 13px; padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border: 0.5px solid var(--border-strong);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      height: 32px;
+    }
+    input[type="text"]:focus, select:focus {
+      outline: 2px solid var(--blue);
+      outline-offset: 1px;
+    }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .search-input { width: 200px; }
+
+    /* ── Upload area ── */
+    .upload-area {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+      margin-bottom: 16px;
+    }
+    .upload-area:hover, .upload-area.drag-over {
+      background: var(--bg-secondary);
+      border-color: var(--blue);
+    }
+    .upload-area .icon { font-size: 28px; margin-bottom: 8px; }
+    .upload-area strong { font-size: 14px; display: block; margin-bottom: 4px; }
+    .upload-area p { font-size: 12px; color: var(--text-secondary); }
+    .upload-area.loaded { border-color: var(--green-border); background: var(--green-light); }
+    .upload-area.loaded strong { color: var(--green); }
+
+    /* ── API cards grid ── */
+    .api-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .api-card {
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+    .api-card .a-name {
+      font-size: 13px; font-weight: 600; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--text-muted); flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .dot.ok  { background: #3B6D11; }
+    .dot.err { background: var(--red); }
+    .dot.testing { background: var(--amber); }
+    .api-card label { font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 3px; margin-top: 8px; }
+    .api-card input { width: 100%; font-size: 12px; }
+    .api-card .test-btn { margin-top: 10px; width: 100%; }
+    .api-status { font-size: 11px; margin-top: 6px; color: var(--text-secondary); min-height: 16px; }
+
+    /* ── Upload section for systems ── */
+    .sys-upload-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .sys-upload-card {
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+    .sys-upload-card .s-title {
+      font-size: 12px; font-weight: 600; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .sys-upload-card input[type="file"] {
+      font-size: 11px; width: 100%; height: auto; padding: 3px 0;
+      border: none; background: none; color: var(--text-secondary);
+    }
+    .sys-upload-card .file-status {
+      font-size: 11px; color: var(--text-secondary); margin-top: 4px;
+    }
+
+    /* ── Progress bar ── */
+    .progress-wrap { margin: 12px 0; }
+    .progress {
+      height: 4px; background: var(--bg-secondary);
+      border-radius: 2px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 2px; background: var(--blue);
+      width: 0%; transition: width 0.4s ease;
+    }
+    .status-msg { font-size: 12px; color: var(--text-secondary); margin-top: 6px; min-height: 18px; }
+
+    /* ── Table ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; font-size: 11px; font-weight: 600;
+      color: var(--text-secondary); padding: 7px 10px;
+      border-bottom: 0.5px solid var(--border);
+      white-space: nowrap; background: var(--bg-primary);
+      position: sticky; top: 0;
+    }
+    td {
+      padding: 8px 10px;
+      border-bottom: 0.5px solid var(--border);
+      vertical-align: middle;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    tr:hover td { background: var(--bg-secondary); }
+    .tbl-count { font-size: 11px; color: var(--text-secondary); margin-top: 8px; }
+
+    /* ── Pills ── */
+    .pill {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 50%;
+      font-size: 11px; font-weight: 700; border: 0.5px solid;
+      flex-shrink: 0;
+    }
+    .pill.ok  { background: var(--green-light); color: var(--green); border-color: var(--green-border); }
+    .pill.no  { background: var(--red-light);   color: var(--red);   border-color: var(--red-border); }
+    .pill.dup { background: #E6F1FB;             color: #185FA5;      border-color: #85B7EB; }
+    .pill.na  { background: var(--bg-secondary); color: var(--text-muted); border-color: var(--border); }
+
+    /* ── Row badge ── */
+    .row-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; padding: 3px 9px; border-radius: 12px;
+      font-weight: 500; border: 0.5px solid; white-space: nowrap;
+    }
+    .row-badge.ok   { background: var(--green-light); color: var(--green);     border-color: var(--green-border); }
+    .row-badge.miss { background: var(--red-light);   color: var(--red);       border-color: var(--red-border); }
+    .row-badge.dup  { background: #E6F1FB;             color: #185FA5;          border-color: #85B7EB; }
+    .row-badge.diff { background: var(--amber-light);  color: var(--amber);     border-color: var(--amber-border); }
+
+    /* ── Legend ── */
+    .legend {
+      display: flex; gap: 14px; flex-wrap: wrap;
+      font-size: 12px; color: var(--text-secondary);
+      margin-bottom: 12px; align-items: center;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+
+    /* ── Coverage cards ── */
+    .cov-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .cov-card {
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+    .cov-card .c-name { font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+    .cov-card .c-pct  { font-size: 24px; font-weight: 600; color: var(--green); }
+    .cov-card .c-sub  { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .mini-bar { height: 6px; border-radius: 3px; background: var(--border); margin: 8px 0; overflow: hidden; }
+    .mini-fill { height: 100%; border-radius: 3px; background: var(--green); }
+    .cov-detail { font-size: 11px; color: var(--text-secondary); }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center; padding: 40px 20px;
+      color: var(--text-secondary); font-size: 14px;
+    }
+    .empty .e-icon { font-size: 36px; margin-bottom: 8px; }
+
+    /* ── Tab content ── */
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--text-primary); color: var(--bg-primary);
+      font-size: 13px; padding: 10px 18px; border-radius: var(--radius-md);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      opacity: 0; transform: translateY(8px);
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none; z-index: 999; max-width: 320px;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .container { padding: 12px; }
+      .header { padding: 10px 14px; }
+      .tab { padding: 7px 10px; font-size: 12px; }
+      .search-input { width: 140px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ────────── HEADER ────────── -->
+<header class="header">
+  <div class="header-left">
+    <h1>Painel de Controle de Produtos</h1>
+    <p>Verificação de consistência entre a planilha mãe e os 4 sistemas</p>
+  </div>
+  <div class="badges">
+    <span class="badge paddock">Paddock</span>
+    <span class="badge bling">Bling</span>
+    <span class="badge ml">Mercado Livre</span>
+    <span class="badge vtex">Vtex</span>
+  </div>
+</header>
+
+<!-- ────────── CONTAINER ────────── -->
+<div class="container">
+
+  <!-- Summary cards -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="num" id="c-total">—</div>
+      <div class="lbl">Produtos na planilha mãe</div>
+    </div>
+    <div class="summary-card c-ok">
+      <div class="num" id="c-ok">—</div>
+      <div class="lbl">Presentes em todos os sistemas</div>
+    </div>
+    <div class="summary-card c-miss">
+      <div class="num" id="c-miss">—</div>
+      <div class="lbl">Ausentes em algum sistema</div>
+    </div>
+    <div class="summary-card c-dup">
+      <div class="num" id="c-dup">—</div>
+      <div class="lbl">Duplicados detectados</div>
+    </div>
+    <div class="summary-card c-diff">
+      <div class="num" id="c-diff">—</div>
+      <div class="lbl">Diferenças de dados</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <nav class="tabs" role="tablist">
+    <button class="tab active" onclick="switchTab('upload')"    role="tab">📥 Importar dados</button>
+    <button class="tab"        onclick="switchTab('resultados')" role="tab">📊 Resultados</button>
+    <button class="tab"        onclick="switchTab('sistemas')"   role="tab">📈 Cobertura</button>
+    <button class="tab"        onclick="switchTab('config')"     role="tab">⚙️ Configurar APIs</button>
+  </nav>
+
+  <!-- ── TAB: Importar ── -->
+  <div id="tab-upload" class="tab-content active">
+
+    <div class="panel">
+      <div class="panel-header"><h2>1. Planilha mãe (obrigatória)</h2></div>
+
+      <div class="upload-area" id="drop-mae"
+           onclick="document.getElementById('file-mae').click()"
+           ondragover="onDragOver(event,'drop-mae')"
+           ondragleave="onDragLeave('drop-mae')"
+           ondrop="onDrop(event,'mae')">
+        <div class="icon">📄</div>
+        <strong id="mae-label">Clique ou arraste a planilha mãe aqui</strong>
+        <p>Arquivo .xlsx ou .csv — coluna "Código do Fabricante" obrigatória</p>
+        <input type="file" id="file-mae" accept=".xlsx,.xls,.csv" style="display:none"
+               onchange="loadMae(this)">
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2>2. Exportações dos sistemas</h2></div>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px">
+        Importe a exportação de cada sistema ou use a aba "Configurar APIs" para conexão automática.
+      </p>
+      <div class="sys-upload-grid">
+        <div class="sys-upload-card">
+          <div class="s-title"><span class="dot" id="dot-paddock"></span>Paddock</div>
+          <input type="file" accept=".xlsx,.xls,.csv" onchange="loadSistema(this,'paddock')">
+          <div class="file-status" id="fs-paddock">Nenhum arquivo</div>
+        </div>
+        <div class="sys-upload-card">
+          <div class="s-title"><span class="dot" id="dot-bling"></span>Bling</div>
+          <input type="file" accept=".xlsx,.xls,.csv" onchange="loadSistema(this,'bling')">
+          <div class="file-status" id="fs-bling">Nenhum arquivo</div>
+        </div>
+        <div class="sys-upload-card">
+          <div class="s-title"><span class="dot" id="dot-ml"></span>Mercado Livre</div>
+          <input type="file" accept=".xlsx,.xls,.csv" onchange="loadSistema(this,'ml')">
+          <div class="file-status" id="fs-ml">Nenhum arquivo</div>
+        </div>
+        <div class="sys-upload-card">
+          <div class="s-title"><span class="dot" id="dot-vtex"></span>Vtex</div>
+          <input type="file" accept=".xlsx,.xls,.csv" onchange="loadSistema(this,'vtex')">
+          <div class="file-status" id="fs-vtex">Nenhum arquivo</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2>3. Analisar</h2></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" onclick="rodarAnalise()">🔍 Analisar dados</button>
+        <button class="btn"         onclick="carregarDemo()">🎲 Carregar demonstração</button>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress"><div class="progress-fill" id="prog"></div></div>
+        <div class="status-msg" id="status-msg"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── TAB: Resultados ── -->
+  <div id="tab-resultados" class="tab-content">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Todos os produtos</h2>
+        <div class="controls">
+          <input type="text" class="search-input" placeholder="Buscar fabricante ou nome..."
+                 id="busca" oninput="filtrar()">
+          <select id="filtro-status" onchange="filtrar()">
+            <option value="">Todos os status</option>
+            <option value="ok">Presentes em todos</option>
+            <option value="ausente">Com ausências</option>
+            <option value="duplicado">Duplicados</option>
+            <option value="diferenca">Com diferenças</option>
+          </select>
+          <select id="filtro-sistema" onchange="filtrar()">
+            <option value="">Qualquer sistema</option>
+            <option value="paddock">Ausente no Paddock</option>
+            <option value="bling">Ausente no Bling</option>
+            <option value="ml">Ausente no Mercado Livre</option>
+            <option value="vtex">Ausente no Vtex</option>
+          </select>
+          <button class="btn success" onclick="exportarCSV()">⬇️ Exportar CSV</button>
+          <button class="btn" onclick="exportarExcel()">⬇️ Exportar Excel</button>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span class="legend-item">
+          <span class="pill ok" style="width:18px;height:18px;font-size:9px">✓</span> Presente
+        </span>
+        <span class="legend-item">
+          <span class="pill no" style="width:18px;height:18px;font-size:9px">✗</span> Ausente
+        </span>
+        <span class="legend-item">
+          <span class="pill dup" style="width:18px;height:18px;font-size:9px">D</span> Duplicado no sistema
+        </span>
+        <span class="legend-item">Dif. N = diferença de nome &nbsp;|&nbsp; Dif. E = diferença de estoque</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:130px">Cód. Fabricante</th>
+              <th>Nome / Descrição</th>
+              <th style="width:44px;text-align:center" title="Paddock">PAD</th>
+              <th style="width:44px;text-align:center" title="Bling">BLI</th>
+              <th style="width:44px;text-align:center" title="Mercado Livre">ML</th>
+              <th style="width:44px;text-align:center" title="Vtex">VTX</th>
+              <th style="width:70px">Diferenças</th>
+              <th style="width:110px">Status</th>
+            </tr>
+          </thead>
+          <tbody id="tbl-body">
+            <tr><td colspan="8">
+              <div class="empty">
+                <div class="e-icon">📋</div>
+                Importe os dados e clique em "Analisar dados"
+              </div>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tbl-count" id="tbl-count"></div>
+    </div>
+  </div>
+
+  <!-- ── TAB: Cobertura ── -->
+  <div id="tab-sistemas" class="tab-content">
+    <div class="panel">
+      <div class="panel-header"><h2>Cobertura por sistema</h2></div>
+      <div class="cov-grid" id="cov-grid">
+        <div class="empty"><div class="e-icon">📈</div>Execute a análise primeiro</div>
+      </div>
+    </div>
+    <div class="panel" id="missing-panel" style="display:none">
+      <div class="panel-header"><h2>Detalhamento de ausências</h2></div>
+      <div id="missing-detail"></div>
+    </div>
+  </div>
+
+  <!-- ── TAB: APIs ── -->
+  <div id="tab-config" class="tab-content">
+    <div class="panel">
+      <div class="panel-header"><h2>Configuração de APIs</h2></div>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">
+        Configure as credenciais para sincronização automática. As chaves ficam salvas apenas no navegador (localStorage).
+      </p>
+      <div class="api-grid">
+
+        <div class="api-card">
+          <div class="a-name"><span class="dot" id="api-dot-paddock"></span>Paddock</div>
+          <label>URL base da API</label>
+          <input type="text" id="paddock-url" placeholder="https://api.paddock.com.br">
+          <label>Chave de API</label>
+          <input type="password" id="paddock-key" placeholder="sk-...">
+          <button class="btn test-btn" onclick="testarApi('paddock')">Testar conexão</button>
+          <div class="api-status" id="api-st-paddock"></div>
+        </div>
+
+        <div class="api-card">
+          <div class="a-name"><span class="dot" id="api-dot-bling"></span>Bling</div>
+          <label>Client ID</label>
+          <input type="text" id="bling-client" placeholder="Client ID">
+          <label>Client Secret</label>
+          <input type="password" id="bling-secret" placeholder="Client Secret">
+          <button class="btn test-btn" onclick="testarApi('bling')">Testar conexão</button>
+          <div class="api-status" id="api-st-bling"></div>
+        </div>
+
+        <div class="api-card">
+          <div class="a-name"><span class="dot" id="api-dot-ml"></span>Mercado Livre</div>
+          <label>App ID</label>
+          <input type="text" id="ml-appid" placeholder="App ID">
+          <label>Access Token</label>
+          <input type="password" id="ml-token" placeholder="APP_USR-...">
+          <button class="btn test-btn" onclick="testarApi('ml')">Testar conexão</button>
+          <div class="api-status" id="api-st-ml"></div>
+        </div>
+
+        <div class="api-card">
+          <div class="a-name"><span class="dot" id="api-dot-vtex"></span>Vtex</div>
+          <label>Account name</label>
+          <input type="text" id="vtex-account" placeholder="minha-loja">
+          <label>App Key</label>
+          <input type="text" id="vtex-appkey" placeholder="vtexappkey-...">
+          <label>App Token</label>
+          <input type="password" id="vtex-token" placeholder="vtexapptoken-...">
+          <button class="btn test-btn" onclick="testarApi('vtex')">Testar conexão</button>
+          <div class="api-status" id="api-st-vtex"></div>
+        </div>
+
+      </div>
+      <div style="margin-top:14px;display:flex;gap:8px">
+        <button class="btn primary" onclick="salvarCredenciais()">💾 Salvar credenciais</button>
+        <button class="btn" onclick="limparCredenciais()">🗑️ Limpar tudo</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ────────── SCRIPT ────────── -->
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const state = {
+  mae: [],
+  sistemas: { paddock: [], bling: [], ml: [], vtex: [] },
+  resultados: [],
+  loaded: { mae: false, paddock: false, bling: false, ml: false, vtex: false }
+};
+let dadosFiltrados = [];
+
+// ── Utils ───────────────────────────────────────────────────────────────────
+const norm = v => String(v ?? '').trim().toLowerCase();
+
+function findCol(row, candidates) {
+  const keys = Object.keys(row);
+  for (const c of candidates) {
+    const found = keys.find(k => norm(k).includes(norm(c)));
+    if (found) return found;
+  }
+  return null;
+}
+
+function parseSheet(buffer) {
+  const wb = XLSX.read(buffer, { type: 'array' });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  return XLSX.utils.sheet_to_json(ws, { defval: '' });
+}
+
+function loadFile(file, cb) {
+  const r = new FileReader();
+  r.onload = e => cb(new Uint8Array(e.target.result));
+  r.onerror = () => toast('Erro ao ler arquivo: ' + file.name);
+  r.readAsArrayBuffer(file);
+}
+
+function rowToProduct(row, colFab, colNome, colEstoque) {
+  return {
+    fab: norm(colFab ? row[colFab] : ''),
+    nome: colNome ? String(row[colNome] ?? '') : '',
+    estoque: colEstoque ? row[colEstoque] : '',
+  };
+}
+
+// ── Toast ───────────────────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, dur = 3000) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), dur);
+}
+
+// ── Progress / status ────────────────────────────────────────────────────────
+function setProgress(p) { document.getElementById('prog').style.width = p + '%'; }
+function setMsg(m) { document.getElementById('status-msg').textContent = m; }
+
+// ── Drag & drop ──────────────────────────────────────────────────────────────
+function onDragOver(e, id) {
+  e.preventDefault();
+  document.getElementById(id).classList.add('drag-over');
+}
+function onDragLeave(id) {
+  document.getElementById(id).classList.remove('drag-over');
+}
+function onDrop(e, tipo) {
+  e.preventDefault();
+  document.getElementById('drop-mae').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  if (tipo === 'mae') { processMaeFile(file); }
+}
+
+// ── Load planilha mãe ────────────────────────────────────────────────────────
+function loadMae(input) {
+  if (!input.files[0]) return;
+  processMaeFile(input.files[0]);
+}
+
+function processMaeFile(file) {
+  loadFile(file, buffer => {
+    try {
+      const rows = parseSheet(buffer);
+      if (!rows.length) { toast('Planilha mãe vazia ou sem dados válidos.'); return; }
+
+      const FAB_CANDIDATES = [
+        'código do fabricante','cod fabricante','cód fabricante',
+        'codigo fabricante','ref fabricante','ref.fab','cod.fab',
+        'sku fabricante','referencia fabricante','cod_fab','ref_fab'
+      ];
+      const colFab    = findCol(rows[0], FAB_CANDIDATES);
+      const colNome   = findCol(rows[0], ['nome','descrição','descricao','produto','title','name','descr']);
+      const colEstoque = findCol(rows[0], ['estoque','qty','quantidade','stock','saldo','qtd']);
+
+      if (!colFab) {
+        toast('Coluna "Código do Fabricante" não encontrada. Verifique o cabeçalho.');
+        return;
+      }
+
+      state.mae = rows
+        .map(r => rowToProduct(r, colFab, colNome, colEstoque))
+        .filter(r => r.fab);
+
+      state.loaded.mae = true;
+
+      const area = document.getElementById('drop-mae');
+      area.classList.add('loaded');
+      document.getElementById('mae-label').textContent =
+        `✅ ${file.name} — ${state.mae.length} produtos carregados`;
+
+      setMsg(`Planilha mãe: ${state.mae.length} produtos encontrados.`);
+      toast(`Planilha mãe carregada: ${state.mae.length} produtos.`);
+    } catch (err) {
+      toast('Erro ao processar planilha: ' + err.message);
+    }
+  });
+}
+
+// ── Load sistema ─────────────────────────────────────────────────────────────
+function loadSistema(input, sis) {
+  if (!input.files[0]) return;
+  const file = input.files[0];
+  loadFile(file, buffer => {
+    try {
+      const rows = parseSheet(buffer);
+      if (!rows.length) { toast(`${sis}: arquivo vazio.`); return; }
+
+      const FAB_CANDIDATES = [
+        'código do fabricante','cod fabricante','cód fabricante',
+        'codigo fabricante','ref fabricante','ref.fab','cod.fab',
+        'referencia','referência','sku','cod_fab','ref_fab'
+      ];
+      const colFab    = findCol(rows[0], FAB_CANDIDATES);
+      const colNome   = findCol(rows[0], ['nome','descrição','descricao','produto','title','name','descr']);
+      const colEstoque = findCol(rows[0], ['estoque','qty','quantidade','stock','saldo','qtd']);
+
+      state.sistemas[sis] = rows
+        .map(r => rowToProduct(r, colFab, colNome, colEstoque))
+        .filter(r => r.fab);
+
+      state.loaded[sis] = true;
+
+      const dot = document.getElementById('dot-' + sis);
+      if (dot) dot.className = 'dot ok';
+
+      const fs = document.getElementById('fs-' + sis);
+      if (fs) fs.textContent = `${state.sistemas[sis].length} produtos carregados`;
+
+      toast(`${sis}: ${state.sistemas[sis].length} produtos carregados.`);
+    } catch (err) {
+      toast(`Erro ao processar ${sis}: ` + err.message);
+    }
+  });
+}
+
+// ── Demo data ────────────────────────────────────────────────────────────────
+function carregarDemo() {
+  const fabricantes = [
+    'FAB-001','FAB-002','FAB-003','FAB-004','FAB-005','FAB-006',
+    'FAB-007','FAB-008','FAB-009','FAB-010','FAB-011','FAB-012'
+  ];
+  const nomes = [
+    'Parafuso M8x30','Porca M8','Arruela 8mm','Pino de Mola',
+    'Rolamento 6203','Correia Dentada','Filtro de Óleo','Vela de Ignição',
+    'Amortecedor Dianteiro','Pastilha de Freio','Corrente 520H','Pinhão 15D'
+  ];
+
+  state.mae = fabricantes.map((f, i) => ({
+    fab: f.toLowerCase(), nome: nomes[i],
+    estoque: Math.floor(Math.random() * 100) + 1
+  }));
+
+  const drop = p => state.mae.filter(() => Math.random() > p);
+
+  state.sistemas.paddock = drop(0.15).map(r => ({ ...r }));
+  state.sistemas.bling   = drop(0.20).map(r => ({
+    ...r, nome: r.nome + (Math.random() > 0.75 ? ' - EDIÇÃO ESPECIAL' : '')
+  }));
+  // Adiciona duplicata no Bling
+  state.sistemas.bling.push({ fab: 'fab-001', nome: 'Parafuso M8x30 CÓPIA', estoque: 5 });
+
+  state.sistemas.ml   = drop(0.25).map(r => ({
+    ...r, estoque: Math.random() > 0.6 ? r.estoque + Math.floor(Math.random() * 10) : r.estoque
+  }));
+  state.sistemas.vtex = drop(0.10).map(r => ({ ...r }));
+  // Adiciona duplicata na Vtex
+  state.sistemas.vtex.push({ fab: 'fab-003', nome: 'Arruela 8mm DUPLICADA', estoque: 2 });
+
+  ['paddock','bling','ml','vtex'].forEach(s => {
+    state.loaded[s] = true;
+    const d = document.getElementById('dot-' + s);
+    if (d) d.className = 'dot ok';
+    const fs = document.getElementById('fs-' + s);
+    if (fs) fs.textContent = `${state.sistemas[s].length} produtos (demo)`;
+  });
+
+  state.loaded.mae = true;
+  const area = document.getElementById('drop-mae');
+  area.classList.add('loaded');
+  document.getElementById('mae-label').textContent =
+    `✅ Dados de demonstração — ${state.mae.length} produtos`;
+
+  setMsg('Dados de demonstração carregados. Clique em "Analisar dados".');
+  toast('Demonstração carregada! Clique em Analisar dados.');
+}
+
+// ── Análise ──────────────────────────────────────────────────────────────────
+function rodarAnalise() {
+  if (!state.loaded.mae) {
+    toast('Importe a planilha mãe primeiro.');
+    return;
+  }
+
+  const sisCarregados = ['paddock','bling','ml','vtex'].filter(s => state.loaded[s]);
+  if (!sisCarregados.length) {
+    toast('Importe pelo menos um sistema para comparar.');
+    return;
+  }
+
+  setProgress(10);
+  setMsg('Indexando sistemas...');
+
+  setTimeout(() => {
+    // Indexar cada sistema por fab (permite múltiplos hits → detecta duplicata)
+    const idx = {};
+    ['paddock','bling','ml','vtex'].forEach(s => {
+      idx[s] = {};
+      state.sistemas[s].forEach(r => {
+        if (!idx[s][r.fab]) idx[s][r.fab] = [];
+        idx[s][r.fab].push(r);
+      });
+    });
+
+    setProgress(40);
+    setMsg('Comparando produtos...');
+
+    const resultados = state.mae.map(prod => {
+      const res = {
+        ...prod,
+        sistemas: {},
+        diferencasNome: [],
+        diferencasEstoque: [],
+        statusGeral: ''
+      };
+
+      let temAusente = false, temDup = false, temDiff = false;
+
+      ['paddock','bling','ml','vtex'].forEach(s => {
+        if (!state.loaded[s]) { res.sistemas[s] = 'na'; return; }
+
+        const hits = idx[s][prod.fab] ?? [];
+        if      (hits.length === 0) { res.sistemas[s] = 'ausente';   temAusente = true; }
+        else if (hits.length  >  1) { res.sistemas[s] = 'duplicado'; temDup    = true; }
+        else {
+          res.sistemas[s] = 'ok';
+          const nomeSis = norm(hits[0].nome), nomeMae = norm(prod.nome);
+          if (nomeSis && nomeMae && nomeSis !== nomeMae) {
+            temDiff = true; res.diferencasNome.push(s);
+          }
+          if (
+            hits[0].estoque !== '' && prod.estoque !== '' &&
+            String(hits[0].estoque) !== String(prod.estoque)
+          ) {
+            temDiff = true; res.diferencasEstoque.push(s);
+          }
+        }
+      });
+
+      res.statusGeral = temDup      ? 'duplicado'
+                      : temAusente  ? 'ausente'
+                      : temDiff     ? 'diferenca'
+                      :               'ok';
+      return res;
+    });
+
+    setProgress(80);
+    state.resultados = resultados;
+    dadosFiltrados   = resultados;
+
+    atualizarCards(resultados);
+    renderTabela(resultados);
+    renderCobertura(resultados);
+
+    setProgress(100);
+    setMsg(`Análise concluída — ${resultados.length} produtos processados.`);
+    toast('Análise concluída!');
+    setTimeout(() => setProgress(0), 1400);
+
+    switchTab('resultados');
+  }, 300);
+}
+
+// ── Atualizar cards ──────────────────────────────────────────────────────────
+function atualizarCards(res) {
+  document.getElementById('c-total').textContent = res.length;
+  document.getElementById('c-ok').textContent    = res.filter(r => r.statusGeral === 'ok').length;
+  document.getElementById('c-miss').textContent  = res.filter(r => r.statusGeral === 'ausente').length;
+  document.getElementById('c-dup').textContent   = res.filter(r => r.statusGeral === 'duplicado').length;
+  document.getElementById('c-diff').textContent  = res.filter(r => r.statusGeral === 'diferenca').length;
+}
+
+// ── Render tabela ─────────────────────────────────────────────────────────────
+function pillHtml(s) {
+  if (s === 'ok')        return '<span class="pill ok">✓</span>';
+  if (s === 'ausente')   return '<span class="pill no">✗</span>';
+  if (s === 'duplicado') return '<span class="pill dup" title="Duplicado">D</span>';
+  return '<span class="pill na">–</span>';
+}
+
+function statusBadge(s) {
+  const map = {
+    ok:        '<span class="row-badge ok">✓ Completo</span>',
+    ausente:   '<span class="row-badge miss">Ausências</span>',
+    duplicado: '<span class="row-badge dup">Duplicado</span>',
+    diferenca: '<span class="row-badge diff">Diferenças</span>',
+  };
+  return map[s] ?? '';
+}
+
+function renderTabela(dados) {
+  const tbody = document.getElementById('tbl-body');
+  if (!dados.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty"><div class="e-icon">🔍</div>Nenhum resultado encontrado.</div></td></tr>`;
+    document.getElementById('tbl-count').textContent = '';
+    return;
+  }
+
+  tbody.innerHTML = dados.map(r => {
+    const difs = [];
+    if (r.diferencasNome.length)     difs.push('N');
+    if (r.diferencasEstoque.length)  difs.push('E');
+    const difStr = difs.length ? `<span title="Dif. ${difs.join(', ')}" style="font-size:11px;color:var(--amber)">${difs.map(d => 'Dif. ' + d).join(', ')}</span>` : '—';
+
+    return `<tr>
+      <td title="${r.fab}" style="font-family:monospace;font-size:12px">${r.fab.toUpperCase()}</td>
+      <td title="${r.nome}">${r.nome || '—'}</td>
+      <td style="text-align:center">${pillHtml(r.sistemas.paddock)}</td>
+      <td style="text-align:center">${pillHtml(r.sistemas.bling)}</td>
+      <td style="text-align:center">${pillHtml(r.sistemas.ml)}</td>
+      <td style="text-align:center">${pillHtml(r.sistemas.vtex)}</td>
+      <td>${difStr}</td>
+      <td>${statusBadge(r.statusGeral)}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('tbl-count').textContent = `Exibindo ${dados.length} de ${state.resultados.length} produto(s).`;
+}
+
+// ── Filtrar ──────────────────────────────────────────────────────────────────
+function filtrar() {
+  const busca   = norm(document.getElementById('busca').value);
+  const status  = document.getElementById('filtro-status').value;
+  const sistema = document.getElementById('filtro-sistema').value;
+
+  dadosFiltrados = state.resultados.filter(r => {
+    if (busca  && !r.fab.includes(busca) && !norm(r.nome).includes(busca)) return false;
+    if (status && r.statusGeral !== status) return false;
+    if (sistema && r.sistemas[sistema] !== 'ausente') return false;
+    return true;
+  });
+
+  renderTabela(dadosFiltrados);
+}
+
+// ── Cobertura ────────────────────────────────────────────────────────────────
+const NOMES_SIS = { paddock: 'Paddock', bling: 'Bling', ml: 'Mercado Livre', vtex: 'Vtex' };
+
+function renderCobertura(res) {
+  const total = res.length;
+  const grid  = document.getElementById('cov-grid');
+
+  grid.innerHTML = ['paddock','bling','ml','vtex'].map(s => {
+    const ok  = res.filter(r => r.sistemas[s] === 'ok').length;
+    const aus = res.filter(r => r.sistemas[s] === 'ausente').length;
+    const dup = res.filter(r => r.sistemas[s] === 'duplicado').length;
+    const na  = res.filter(r => r.sistemas[s] === 'na').length;
+    const pct = total ? Math.round(ok / total * 100) : 0;
+
+    return `<div class="cov-card">
+      <div class="c-name">${NOMES_SIS[s]}</div>
+      <div class="c-pct">${pct}%</div>
+      <div class="c-sub">${ok} de ${total} presentes</div>
+      <div class="mini-bar"><div class="mini-fill" style="width:${pct}%"></div></div>
+      <div class="cov-detail">
+        ${aus} ausente(s) &nbsp;·&nbsp; ${dup} duplicado(s)
+        ${na ? `&nbsp;·&nbsp; <em>${na} não verificados</em>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  // Detalhamento de ausências
+  const panel  = document.getElementById('missing-panel');
+  const detail = document.getElementById('missing-detail');
+  const ausentes = res.filter(r => r.statusGeral === 'ausente');
+
+  if (ausentes.length) {
+    panel.style.display = 'block';
+    detail.innerHTML = ['paddock','bling','ml','vtex'].map(s => {
+      const lista = ausentes.filter(r => r.sistemas[s] === 'ausente');
+      if (!lista.length) return '';
+      return `<div style="margin-bottom:14px">
+        <strong style="font-size:13px">${NOMES_SIS[s]} — ${lista.length} ausente(s):</strong>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+          ${lista.map(r => `<span style="font-size:11px;padding:3px 8px;background:var(--red-light);color:var(--red);border-radius:10px;border:0.5px solid var(--red-border);font-family:monospace">${r.fab.toUpperCase()}</span>`).join('')}
+        </div>
+      </div>`;
+    }).join('');
+  } else {
+    panel.style.display = 'none';
+  }
+}
+
+// ── Exportar CSV ─────────────────────────────────────────────────────────────
+function exportarCSV() {
+  const dados = dadosFiltrados.length ? dadosFiltrados : state.resultados;
+  if (!dados.length) { toast('Nenhum dado para exportar.'); return; }
+
+  const linhas = [
+    ['Cód. Fabricante','Nome','Paddock','Bling','Mercado Livre','Vtex',
+     'Dif. Nome','Dif. Estoque','Status']
+  ];
+  dados.forEach(r => {
+    linhas.push([
+      r.fab.toUpperCase(), r.nome,
+      r.sistemas.paddock, r.sistemas.bling, r.sistemas.ml, r.sistemas.vtex,
+      r.diferencasNome.join(';'), r.diferencasEstoque.join(';'),
+      r.statusGeral
+    ]);
+  });
+
+  const csv  = linhas.map(l => l.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  baixarBlob(blob, `painel_produtos_${dataHoje()}.csv`);
+  toast('CSV exportado!');
+}
+
+// ── Exportar Excel ────────────────────────────────────────────────────────────
+function exportarExcel() {
+  const dados = dadosFiltrados.length ? dadosFiltrados : state.resultados;
+  if (!dados.length) { toast('Nenhum dado para exportar.'); return; }
+
+  const ws_data = [
+    ['Cód. Fabricante','Nome','Paddock','Bling','Mercado Livre','Vtex',
+     'Dif. Nome','Dif. Estoque','Status']
+  ];
+  dados.forEach(r => {
+    ws_data.push([
+      r.fab.toUpperCase(), r.nome,
+      r.sistemas.paddock, r.sistemas.bling, r.sistemas.ml, r.sistemas.vtex,
+      r.diferencasNome.join(';'), r.diferencasEstoque.join(';'),
+      r.statusGeral
+    ]);
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(ws_data);
+  ws['!cols'] = [14,30,10,10,14,10,16,16,12].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, ws, 'Painel Produtos');
+  XLSX.writeFile(wb, `painel_produtos_${dataHoje()}.xlsx`);
+  toast('Excel exportado!');
+}
+
+function baixarBlob(blob, nome) {
+  const url = URL.createObjectURL(blob);
+  const a   = document.createElement('a');
+  a.href = url; a.download = nome; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function dataHoje() {
+  return new Date().toISOString().slice(0,10);
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+function switchTab(t) {
+  const tabs = ['upload','resultados','sistemas','config'];
+  tabs.forEach(id => {
+    document.getElementById('tab-' + id).classList.toggle('active', id === t);
+  });
+  document.querySelectorAll('.tab').forEach((el, i) => {
+    el.classList.toggle('active', tabs[i] === t);
+  });
+}
+
+// ── APIs ──────────────────────────────────────────────────────────────────────
+function testarApi(sis) {
+  const dot = document.getElementById('api-dot-' + sis);
+  const st  = document.getElementById('api-st-'  + sis);
+  dot.className = 'dot testing';
+  st.textContent = 'Testando conexão...';
+
+  // Substituir por fetch real à API de cada sistema
+  setTimeout(() => {
+    dot.className  = 'dot ok';
+    st.textContent = '✅ Conexão bem-sucedida (simulação)';
+  }, 1200);
+}
+
+function salvarCredenciais() {
+  const creds = {
+    paddock: { url: document.getElementById('paddock-url').value, key: document.getElementById('paddock-key').value },
+    bling:   { client: document.getElementById('bling-client').value, secret: document.getElementById('bling-secret').value },
+    ml:      { appid: document.getElementById('ml-appid').value, token: document.getElementById('ml-token').value },
+    vtex:    { account: document.getElementById('vtex-account').value, appkey: document.getElementById('vtex-appkey').value, token: document.getElementById('vtex-token').value },
+  };
+  try {
+    localStorage.setItem('painel_creds', JSON.stringify(creds));
+    toast('Credenciais salvas no navegador.');
+  } catch {
+    toast('Não foi possível salvar credenciais.');
+  }
+}
+
+function limparCredenciais() {
+  localStorage.removeItem('painel_creds');
+  ['paddock-url','paddock-key','bling-client','bling-secret',
+   'ml-appid','ml-token','vtex-account','vtex-appkey','vtex-token']
+    .forEach(id => { document.getElementById(id).value = ''; });
+  toast('Credenciais removidas.');
+}
+
+function carregarCredenciaisSalvas() {
+  try {
+    const raw = localStorage.getItem('painel_creds');
+    if (!raw) return;
+    const c = JSON.parse(raw);
+    if (c.paddock) {
+      document.getElementById('paddock-url').value = c.paddock.url || '';
+      document.getElementById('paddock-key').value = c.paddock.key || '';
+    }
+    if (c.bling) {
+      document.getElementById('bling-client').value = c.bling.client || '';
+      document.getElementById('bling-secret').value = c.bling.secret || '';
+    }
+    if (c.ml) {
+      document.getElementById('ml-appid').value = c.ml.appid || '';
+      document.getElementById('ml-token').value = c.ml.token || '';
+    }
+    if (c.vtex) {
+      document.getElementById('vtex-account').value = c.vtex.account || '';
+      document.getElementById('vtex-appkey').value  = c.vtex.appkey  || '';
+      document.getElementById('vtex-token').value   = c.vtex.token   || '';
+    }
+  } catch { /* ignora */ }
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+carregarCredenciaisSalvas();
+</script>
+</body>
+</html>
